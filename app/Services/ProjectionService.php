@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Models\Pegawai;
+use App\Models\PenempatanPegawai;
+use App\Models\Unor;
+use Illuminate\Support\Collection;
 
 class ProjectionService
 {
@@ -93,5 +96,78 @@ class ProjectionService
         }
 
         return $result;
+    }
+
+    /**
+     * Daftar pegawai dengan penempatan aktif yang tanggal pensiunnya sudah
+     * mencapai atau melewati hari ini.
+     *
+     * Tanggal pensiun memakai BupCalculator — aturan yang sama dengan
+     * proyeksi — sehingga laporan ini konsisten dengan kolom proyeksi.
+     * Penempatan aktif ganda untuk pegawai yang sama dihitung sekali agar
+     * laporan tidak menduplikasi orang.
+     *
+     * @return Collection<int, array{
+     *     pegawai: Pegawai,
+     *     nip: string,
+     *     nama: string,
+     *     jabatan: string,
+     *     jenjang: string|null,
+     *     unor: string,
+     *     unor_jalur: string,
+     *     tanggal_pensiun: \DateTimeImmutable,
+     *     hari_terlewat: int,
+     * }>
+     */
+    public function pegawaiMelewatiBup(): Collection
+    {
+        $hariIni = new \DateTimeImmutable(now()->toDateString());
+        $allUnor = Unor::orderBy('nama_unor')->get()->keyBy('id');
+
+        $penempatan = PenempatanPegawai::with(['pegawai.jabatan', 'unor'])
+            ->where('is_active', true)
+            ->get();
+
+        $hasil = [];
+
+        foreach ($penempatan as $p) {
+            $pegawai = $p->pegawai;
+
+            if (!$pegawai || !$pegawai->jabatan || !$pegawai->tanggal_lahir) {
+                continue;
+            }
+
+            // Satu pegawai cukup muncul sekali.
+            if (isset($hasil[$pegawai->id])) {
+                continue;
+            }
+
+            $tanggalPensiun = $this->bupCalculator->hitungTanggalPensiun(
+                $pegawai->tanggal_lahir,
+                $pegawai->jabatan->jenjang ?? '',
+                $pegawai->jenis_kepegawaian ?? '',
+                $pegawai->jabatan->nama_jabatan,
+            );
+
+            if ($tanggalPensiun > $hariIni) {
+                continue;
+            }
+
+            $hasil[$pegawai->id] = [
+                'pegawai' => $pegawai,
+                'nip' => $pegawai->nip,
+                'nama' => $pegawai->namaLengkap(),
+                'jabatan' => $pegawai->jabatan->nama_jabatan,
+                'jenjang' => $pegawai->jabatan->jenjang,
+                'unor' => $p->unor?->nama_unor ?? '-',
+                'unor_jalur' => $p->unor ? $p->unor->pathLabel($allUnor) : '-',
+                'tanggal_pensiun' => $tanggalPensiun,
+                'hari_terlewat' => (int) $tanggalPensiun->diff($hariIni)->days,
+            ];
+        }
+
+        return collect($hasil)
+            ->sortBy(fn(array $row) => $row['tanggal_pensiun']->format('Y-m-d') . '|' . $row['nama'])
+            ->values();
     }
 }

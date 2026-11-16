@@ -35,6 +35,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('jabatan/by-opd', [\App\Http\Controllers\Admin\JabatanController::class, 'getByOpd'])
         ->name('jabatan.by-opd');
 
+    // Laporan — semua user terautentikasi
+    Route::get('laporan/pensiun-terlewat', [\App\Http\Controllers\Admin\LaporanPensiunController::class, 'index'])
+        ->name('laporan.pensiun-terlewat');
+
     // Pegawai & Jabatan
     Route::resource('pegawai', \App\Http\Controllers\Admin\PegawaiController::class);
     Route::post('pegawai/{pegawai}/tugas-tambahan', [\App\Http\Controllers\Admin\PegawaiController::class, 'storeTugasTambahan'])

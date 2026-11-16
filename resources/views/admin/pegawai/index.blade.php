@@ -6,12 +6,18 @@
 @section('content')
 <div class="py-6">
     <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
                 <h1 class="text-2xl font-semibold text-gray-900">Daftar Pegawai</h1>
                 <p class="text-sm text-gray-500 mt-1">Kelola Data Pegawai ASN</p>
             </div>
-            <a href="{{ route('admin.pegawai.create') }}" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium">+ Tambah Pegawai</a>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="{{ route('admin.laporan.pensiun-terlewat') }}"
+                   class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 text-sm font-medium">
+                    Pensiun Terlewat
+                </a>
+                <a href="{{ route('admin.pegawai.create') }}" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium">+ Tambah Pegawai</a>
+            </div>
         </div>
 
         <div class="bg-white rounded-lg shadow-sm border border-gray-200">
