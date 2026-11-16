@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exports\BezettingExport;
 use App\Http\Controllers\Controller;
 use App\Models\Unor;
 use App\Services\FlattenedTreeService;
 use App\Services\ProjectionService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
 
 class KebutuhanController extends Controller
 {
@@ -71,22 +70,39 @@ class KebutuhanController extends Controller
     }
 
     /**
-     * Export Kebutuhan ke Excel — mengikuti filter yang sedang aktif di layar.
+     * Export Kebutuhan ke PDF untuk satu Perangkat Daerah.
+     *
+     * Memakai seluruh pohon cabang OPD tersebut (buildFlatTree) beserta
+     * proyeksi 5 tahun, bukan baris lazy-load halaman. Export seluruh OPD
+     * sekaligus sengaja ditolak: 16 kolom × ±2.300 baris terlalu berat
+     * untuk dirender sebagai satu PDF.
      */
     public function export(Request $request)
     {
         $opdId = $request->filled('unor_id') ? (int) $request->unor_id : null;
+        $opd = $opdId ? Unor::find($opdId) : null;
+
+        if (!$opd) {
+            return redirect()->route('admin.kebutuhan.index')->with(
+                'error',
+                'Pilih Perangkat Daerah terlebih dahulu sebelum mengunduh PDF. Ekspor seluruh OPD sekaligus terlalu besar untuk satu file.'
+            );
+        }
 
         $tree = $this->flattenedTreeService->buildFlatTree(
-            unorId: $opdId,
+            unorId: $opd->id,
             withProjections: true,
         );
 
-        $tahunLabels = $this->projectionService->getTahunLabels();
+        // F4 (210 × 330 mm) landscape. Diberikan dalam ukuran portrait;
+        // dompdf menukar lebar/tinggi karena orientasinya landscape.
+        $pdf = Pdf::loadView('admin.kebutuhan.pdf', [
+            'tree' => $tree,
+            'tahunLabels' => $this->projectionService->getTahunLabels(),
+            'opdName' => $opd->nama_unor,
+            'generatedAt' => now()->format('d/m/Y H:i'),
+        ])->setPaper([0, 0, 595.28, 935.43], 'landscape');
 
-        return Excel::download(
-            new BezettingExport($tree, $tahunLabels),
-            'kebutuhan-' . date('Y-m-d') . '.xlsx'
-        );
+        return $pdf->download('kebutuhan-' . date('Y-m-d') . '.pdf');
     }
 }

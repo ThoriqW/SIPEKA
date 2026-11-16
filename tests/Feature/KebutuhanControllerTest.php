@@ -4,8 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Unor;
 use App\Models\User;
+use App\Services\FlattenedTreeService;
+use App\Services\ProjectionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Maatwebsite\Excel\Facades\Excel;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -32,14 +33,19 @@ class KebutuhanControllerTest extends TestCase
     }
 
     #[Test]
-    public function admin_can_export_kebutuhan_excel()
+    public function admin_can_export_kebutuhan_pdf()
     {
         $user = User::where('role', 'admin')->first();
+        $dinkes = Unor::where('kode_unor', 'DINKES')->firstOrFail();
 
-        $response = $this->actingAs($user)->get(route('admin.kebutuhan.export'));
+        $response = $this->actingAs($user)->get(
+            route('admin.kebutuhan.export', ['unor_id' => $dinkes->id])
+        );
 
         $response->assertStatus(200);
-        $this->assertStringContainsString('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('.pdf', $response->headers->get('Content-Disposition'));
     }
 
     #[Test]
@@ -131,41 +137,79 @@ class KebutuhanControllerTest extends TestCase
     }
 
     #[Test]
-    public function kebutuhan_export_only_contains_the_filtered_perangkat_daerah()
+    public function pdf_view_contains_every_tree_row_and_the_same_columns_as_the_app()
     {
-        Excel::fake();
+        $tree = app(FlattenedTreeService::class)->buildFlatTree(withProjections: true);
+        $tahunLabels = app(ProjectionService::class)->getTahunLabels();
 
-        $user = User::where('role', 'admin')->first();
-        $pd = Unor::where('nama_unor', 'Dinas Kesehatan')->firstOrFail();
+        $html = view('admin.kebutuhan.pdf', [
+            'tree' => $tree,
+            'tahunLabels' => $tahunLabels,
+            'opdName' => null,
+            'generatedAt' => '16/11/2026 10:00',
+        ])->render();
 
-        $this->actingAs($user)->get(route('admin.kebutuhan.export', ['unor_id' => $pd->id]));
+        // Dua baris header + satu baris untuk setiap entri pohon penuh.
+        $this->assertSame(count($tree) + 2, substr_count($html, '<tr'));
 
-        Excel::assertDownloaded('kebutuhan-' . date('Y-m-d') . '.xlsx', function ($export) {
-            $names = array_map('trim', array_column($export->array(), 0));
+        foreach (['No', 'Nama', 'Kelas', 'Keb.', 'Bezetting', 'Proyeksi Pensiun', 'Proyeksi Kebutuhan', 'NIP / Nama'] as $kolom) {
+            $this->assertStringContainsString('>' . $kolom . '<', $html);
+        }
 
-            $this->assertContains('Dinas Kesehatan', $names);
-            $this->assertNotContains('Dinas Pendidikan', $names);
+        foreach ($tahunLabels as $tahun) {
+            $this->assertStringContainsString('>' . $tahun . '<', $html);
+        }
 
-            return true;
-        });
+        // Baris lebih dalam ikut tampil — bukan hanya root dan anak langsung.
+        $this->assertStringContainsString('Sub Bagian Keuangan', $html);
+        $this->assertStringContainsString('[Unit Organisasi]', $html);
     }
 
     #[Test]
-    public function kebutuhan_export_without_filter_contains_every_perangkat_daerah()
+    public function pdf_view_follows_the_active_perangkat_daerah_filter()
     {
-        Excel::fake();
+        $dinkes = Unor::where('kode_unor', 'DINKES')->firstOrFail();
+        $tree = app(FlattenedTreeService::class)
+            ->buildFlatTree(unorId: $dinkes->id, withProjections: true);
 
+        $html = view('admin.kebutuhan.pdf', [
+            'tree' => $tree,
+            'tahunLabels' => app(ProjectionService::class)->getTahunLabels(),
+            'opdName' => $dinkes->nama_unor,
+            'generatedAt' => '16/11/2026 10:00',
+        ])->render();
+
+        $this->assertStringContainsString($dinkes->nama_unor, $html);
+        $this->assertStringNotContainsString('Dinas Pendidikan', $html);
+    }
+
+    #[Test]
+    public function export_without_perangkat_daerah_is_rejected()
+    {
         $user = User::where('role', 'admin')->first();
 
-        $this->actingAs($user)->get(route('admin.kebutuhan.export'));
+        $response = $this->actingAs($user)->get(route('admin.kebutuhan.export'));
 
-        Excel::assertDownloaded('kebutuhan-' . date('Y-m-d') . '.xlsx', function ($export) {
-            $names = array_map('trim', array_column($export->array(), 0));
+        $response->assertRedirect(route('admin.kebutuhan.index'));
+        $response->assertSessionHas('error',
+            'Pilih Perangkat Daerah terlebih dahulu sebelum mengunduh PDF. Ekspor seluruh OPD sekaligus terlalu besar untuk satu file.');
+    }
 
-            $this->assertContains('Dinas Kesehatan', $names);
-            $this->assertContains('Dinas Pendidikan', $names);
+    #[Test]
+    public function export_button_is_disabled_until_a_perangkat_daerah_is_selected()
+    {
+        $user = User::where('role', 'admin')->first();
+        $dinkes = Unor::where('kode_unor', 'DINKES')->firstOrFail();
 
-            return true;
-        });
+        $tanpaFilter = $this->actingAs($user)->get(route('admin.kebutuhan.index'));
+        $tanpaFilter->assertSee('Pilih Perangkat Daerah terlebih dahulu untuk mengunduh PDF');
+
+        $denganFilter = $this->actingAs($user)->get(
+            route('admin.kebutuhan.index', ['unor_id' => $dinkes->id])
+        );
+        $denganFilter->assertSee(
+            route('admin.kebutuhan.export', ['unor_id' => $dinkes->id]),
+            escape: false
+        );
     }
 }

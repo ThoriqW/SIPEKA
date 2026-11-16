@@ -750,8 +750,9 @@ Jangan membuat formula Bezetting berbeda antarhalaman.
 
 ## Export
 
-- **Kebutuhan**: export Excel (dipertahankan).
-- **Bezetting**: export PDF, format F4 landscape, memuat seluruh cabang UNOR dari Perangkat Daerah yang dipilih. Export seluruh OPD sekaligus tidak disediakan karena ukurannya tidak layak untuk satu PDF (dompdf membutuhkan ±1,9 GB dan sekitar 4 menit untuk ±2.300 baris).
+- **Kebutuhan**: export PDF, format F4 landscape, memuat seluruh cabang UNOR dari Perangkat Daerah yang dipilih beserta proyeksi 5 tahun.
+- **Bezetting**: export PDF, format F4 landscape, memuat seluruh cabang UNOR dari Perangkat Daerah yang dipilih.
+- Export seluruh OPD sekaligus tidak disediakan karena ukurannya tidak layak untuk satu PDF (dompdf membutuhkan ±1,9 GB dan sekitar 4 menit untuk ±2.300 baris).
 
 ---
 
