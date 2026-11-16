@@ -24,7 +24,7 @@
                     <thead class="bg-gray-50">
                         <tr>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">No</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">NIP</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">NIP / Username</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
                             <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Role</th>
                             <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
@@ -53,14 +53,14 @@
                                 </span>
                             </td>
                             <td class="px-6 py-4 text-sm text-center">
-                                @if($user->id !== auth()->id())
                                 <a href="{{ route('admin.user.edit', $user) }}" class="text-yellow-600 hover:text-yellow-900 mr-2">Edit</a>
+                                @if($user->id !== auth()->id())
                                 <form action="{{ route('admin.user.destroy', $user) }}" method="POST" class="inline" onsubmit="return confirm('Hapus user ini? Tindakan ini tidak dapat dibatalkan.')">
                                     @csrf @method('DELETE')
                                     <button class="text-red-600 hover:text-red-900">Hapus</button>
                                 </form>
                                 @else
-                                <span class="text-gray-400 text-xs">Akun sendiri</span>
+                                <!-- <span class="text-gray-400 text-xs">Akun sendiri</span> -->
                                 @endif
                             </td>
                         </tr>

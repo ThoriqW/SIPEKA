@@ -66,7 +66,7 @@ class UserController extends Controller
             $rules['username'] = 'nullable';
         } else {
             // Admin: bisa dengan username custom
-            $rules['username'] = 'required|string|max:255|unique:users,nip';
+            $rules['username'] = $this->usernameRules();
             $rules['nip'] = 'nullable';
         }
 
@@ -110,11 +110,25 @@ class UserController extends Controller
     {
         $isSelf = $user->id === auth()->id();
 
-        $validated = $request->validate([
+        // Username hanya diproses untuk akun admin yang tetap admin. User biasa
+        // memakai NIP pegawai, sehingga NIP/username-nya tidak boleh berubah.
+        $resultingRole = $isSelf ? $user->role : $request->input('role');
+        $canEditUsername = $user->role === User::ROLE_ADMIN
+            && $resultingRole === User::ROLE_ADMIN;
+
+        $rules = [
             'password' => 'nullable|string|min:6|confirmed',
-            'role' => 'required|in:admin,user',
+            // Role tidak dikirim form self-edit (readonly), jadi tidak wajib
+            // untuk akun sendiri. Untuk user lain, role tetap wajib.
+            'role' => $isSelf ? 'nullable' : 'required|in:admin,user',
             'is_active' => 'boolean',
-        ]);
+        ];
+
+        if ($canEditUsername) {
+            $rules['username'] = $this->usernameRules($user);
+        }
+
+        $validated = $request->validate($rules);
 
         $data = [];
 
@@ -122,6 +136,11 @@ class UserController extends Controller
         if (!$isSelf) {
             $data['role'] = $validated['role'];
             $data['is_active'] = $request->boolean('is_active');
+        }
+
+        // Username admin tersimpan di kolom nip — kolom yang dipakai login.
+        if ($canEditUsername) {
+            $data['nip'] = $validated['username'];
         }
 
         // Hanya update password jika diisi
@@ -154,5 +173,48 @@ class UserController extends Controller
 
         return redirect()->route('admin.user.index')
             ->with('success', 'User berhasil dihapus.');
+    }
+
+    /**
+     * Aturan username admin.
+     *
+     * Username admin disimpan di kolom `nip`, karena login memakai kolom itu.
+     * Username baru tidak boleh berbentuk NIP 18 digit maupun sama dengan NIP
+     * pegawai, agar tidak bertabrakan dengan akun user biasa / relasi pegawai.
+     * Nilai lama yang tidak diubah dibiarkan agar akun lama tidak terkunci.
+     */
+    private function usernameRules(?User $ignore = null): array
+    {
+        $unique = Rule::unique('users', 'nip');
+
+        if ($ignore) {
+            $unique->ignore($ignore->id);
+        }
+
+        return [
+            'bail',
+            'required',
+            'string',
+            'max:255',
+            $unique,
+            function ($attribute, $value, $fail) use ($ignore) {
+                if (!is_string($value)) {
+                    return;
+                }
+
+                if ($ignore && $value === $ignore->nip) {
+                    return;
+                }
+
+                if (preg_match('/^\d{18}$/', $value)) {
+                    $fail('Username tidak boleh berupa 18 digit (format NIP).');
+                    return;
+                }
+
+                if (Pegawai::where('nip', $value)->exists()) {
+                    $fail('Username tidak boleh sama dengan NIP pegawai.');
+                }
+            },
+        ];
     }
 }

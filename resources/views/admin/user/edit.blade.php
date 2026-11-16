@@ -9,30 +9,49 @@
         </div>
 
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            @php $isSelf = $user->id === auth()->id(); @endphp
+            @php
+                $isSelf = $user->id === auth()->id();
+                $isAdmin = $user->role === 'admin';
+            @endphp
 
             <form method="POST" action="{{ route('admin.user.update', $user) }}">
                 @csrf
                 @method('PUT')
 
-                <!-- Info Pegawai (read-only) -->
+                <!-- Info akun/pegawai (read-only) -->
                 <div class="mb-6 p-4 bg-gray-50 rounded-md">
-                    <h3 class="text-sm font-medium text-gray-700 mb-2">Informasi Pegawai</h3>
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">
+                        {{ $isAdmin ? 'Informasi Akun' : 'Informasi Pegawai' }}
+                    </h3>
                     <table class="text-sm w-full">
+                        @unless($isAdmin)
                         <tr>
                             <td class="text-gray-500 w-20">NIP</td>
                             <td class="font-medium">{{ $user->nip ?? '—' }}</td>
                         </tr>
+                        @endunless
                         <tr>
                             <td class="text-gray-500">Nama</td>
                             <td class="font-medium">{{ $user->name }}</td>
                         </tr>
+                        @unless($isAdmin)
                         <tr>
                             <td class="text-gray-500">OPD</td>
                             <td class="font-medium">{{ $pegawai->penempatanAktif->unor->nama_unor ?? '—' }}</td>
                         </tr>
+                        @endunless
                     </table>
                 </div>
+
+                @if($isAdmin)
+                <!-- Username admin — dipakai untuk login -->
+                <div class="mb-6 max-w-md">
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-1">Username <span class="text-red-500">*</span></label>
+                    <input id="username" type="text" name="username" value="{{ old('username', $user->nip) }}" required maxlength="255"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 @error('username') border-red-500 @enderror">
+                    @error('username')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+                @endif
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Role -->
@@ -40,7 +59,6 @@
                         <label for="role" class="block text-sm font-medium text-gray-700 mb-1">Role <span class="text-red-500">*</span></label>
                         @if($isSelf)
                             <input type="text" value="{{ old('role', $user->role) === 'admin' ? 'Admin' : 'User' }}" readonly class="w-full rounded-md border-gray-300 bg-gray-100 shadow-sm text-gray-600 cursor-not-allowed">
-                            <p class="mt-1 text-xs text-gray-400">Anda tidak dapat mengubah role sendiri.</p>
                         @else
                             <select id="role" name="role" required class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 @error('role') border-red-500 @enderror">
                                 <option value="user" {{ old('role', $user->role) == 'user' ? 'selected' : '' }}>User</option>
@@ -55,7 +73,6 @@
                         <label for="is_active" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
                         @if($isSelf)
                             <input type="text" value="{{ old('is_active', $user->is_active) == 1 ? 'Aktif' : 'Nonaktif' }}" readonly class="w-full rounded-md border-gray-300 bg-gray-100 shadow-sm text-gray-600 cursor-not-allowed">
-                            <p class="mt-1 text-xs text-gray-400">Anda tidak dapat mengubah status sendiri.</p>
                         @else
                             <select id="is_active" name="is_active" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 @error('is_active') border-red-500 @enderror">
                                 <option value="1" {{ old('is_active', $user->is_active) == 1 ? 'selected' : '' }}>Aktif</option>
