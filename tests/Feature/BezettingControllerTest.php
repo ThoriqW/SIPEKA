@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Unor;
 use App\Models\User;
+use App\Services\FlattenedTreeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -42,14 +43,90 @@ class BezettingControllerTest extends TestCase
     }
 
     #[Test]
-    public function admin_can_export_bezetting_excel()
+    public function admin_can_export_bezetting_pdf()
+    {
+        $user = User::where('role', 'admin')->first();
+        $dinkes = Unor::where('kode_unor', 'DINKES')->firstOrFail();
+
+        $response = $this->actingAs($user)->get(
+            route('admin.bezetting.export', ['unor_id' => $dinkes->id])
+        );
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('.pdf', $response->headers->get('Content-Disposition'));
+    }
+
+    #[Test]
+    public function export_without_perangkat_daerah_is_rejected()
     {
         $user = User::where('role', 'admin')->first();
 
         $response = $this->actingAs($user)->get(route('admin.bezetting.export'));
 
-        $response->assertStatus(200);
-        $this->assertStringContainsString('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $response->headers->get('Content-Type'));
+        $response->assertRedirect(route('admin.bezetting.index'));
+        $response->assertSessionHas('error',
+            'Pilih Perangkat Daerah terlebih dahulu sebelum mengunduh PDF. Ekspor seluruh OPD sekaligus terlalu besar untuk satu file.');
+    }
+
+    #[Test]
+    public function export_button_is_disabled_until_a_perangkat_daerah_is_selected()
+    {
+        $user = User::where('role', 'admin')->first();
+        $dinkes = Unor::where('kode_unor', 'DINKES')->firstOrFail();
+
+        $tanpaFilter = $this->actingAs($user)->get(route('admin.bezetting.index'));
+        $tanpaFilter->assertSee('Pilih Perangkat Daerah terlebih dahulu untuk mengunduh PDF');
+
+        $denganFilter = $this->actingAs($user)->get(
+            route('admin.bezetting.index', ['unor_id' => $dinkes->id])
+        );
+        $denganFilter->assertSee(
+            route('admin.bezetting.export', ['unor_id' => $dinkes->id]),
+            escape: false
+        );
+    }
+
+    #[Test]
+    public function pdf_view_contains_every_tree_row_and_the_same_columns_as_the_app()
+    {
+        $tree = app(FlattenedTreeService::class)->buildFlatTree(withProjections: false);
+
+        $html = view('admin.bezetting.pdf', [
+            'tree' => $tree,
+            'opdName' => null,
+            'generatedAt' => '16/11/2026 10:00',
+        ])->render();
+
+        // Satu baris header + satu baris untuk setiap entri pohon penuh.
+        $this->assertSame(count($tree) + 1, substr_count($html, '<tr'));
+
+        foreach (['No', 'Nama', 'Kelas', 'Kebutuhan', 'Bezetting', 'Selisih', 'NIP / Nama'] as $kolom) {
+            $this->assertStringContainsString('>' . $kolom . '<', $html);
+        }
+
+        // Baris lebih dalam ikut tampil — bukan hanya root dan anak langsung.
+        $this->assertStringContainsString('Sub Bagian Keuangan', $html);
+        $this->assertStringContainsString('[Unit Organisasi]', $html);
+        $this->assertStringContainsString('—', $html); // pemisah NIP — nama pegawai
+    }
+
+    #[Test]
+    public function pdf_view_follows_the_active_perangkat_daerah_filter()
+    {
+        $dinkes = Unor::where('kode_unor', 'DINKES')->firstOrFail();
+        $tree = app(FlattenedTreeService::class)
+            ->buildFlatTree(unorId: $dinkes->id, withProjections: false);
+
+        $html = view('admin.bezetting.pdf', [
+            'tree' => $tree,
+            'opdName' => $dinkes->nama_unor,
+            'generatedAt' => '16/11/2026 10:00',
+        ])->render();
+
+        $this->assertStringContainsString($dinkes->nama_unor, $html);
+        $this->assertStringNotContainsString('Dinas Pendidikan', $html);
     }
 
     #[Test]

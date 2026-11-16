@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exports\KebutuhanExport;
 use App\Http\Controllers\Controller;
 use App\Models\Unor;
 use App\Services\FlattenedTreeService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
 
 class BezettingController extends Controller
 {
@@ -66,19 +65,38 @@ class BezettingController extends Controller
     }
 
     /**
-     * Export Bezetting ke Excel.
+     * Export Bezetting ke PDF untuk satu Perangkat Daerah.
+     *
+     * Memakai seluruh pohon cabang OPD tersebut (buildFlatTree), bukan baris
+     * lazy-load halaman. Export seluruh OPD sekaligus sengaja ditolak:
+     * dengan data saat ini hasilnya ±2.300 baris, dan dompdf membutuhkan
+     * ±1,9 GB memori serta sekitar 4 menit untuk merendernya.
      */
     public function export(Request $request)
     {
         $opdId = $request->filled('unor_id') ? (int) $request->unor_id : null;
+        $opd = $opdId ? Unor::find($opdId) : null;
+
+        if (!$opd) {
+            return redirect()->route('admin.bezetting.index')->with(
+                'error',
+                'Pilih Perangkat Daerah terlebih dahulu sebelum mengunduh PDF. Ekspor seluruh OPD sekaligus terlalu besar untuk satu file.'
+            );
+        }
+
         $tree = $this->flattenedTreeService->buildFlatTree(
-            unorId: $opdId,
+            unorId: $opd->id,
             withProjections: false,
         );
 
-        return Excel::download(
-            new KebutuhanExport($tree, []),
-            'bezetting-' . date('Y-m-d') . '.xlsx'
-        );
+        // F4 (210 × 330 mm) landscape. Diberikan dalam ukuran portrait;
+        // dompdf menukar lebar/tinggi karena orientasinya landscape.
+        $pdf = Pdf::loadView('admin.bezetting.pdf', [
+            'tree' => $tree,
+            'opdName' => $opd->nama_unor,
+            'generatedAt' => now()->format('d/m/Y H:i'),
+        ])->setPaper([0, 0, 595.28, 935.43], 'landscape');
+
+        return $pdf->download('bezetting-' . date('Y-m-d') . '.pdf');
     }
 }

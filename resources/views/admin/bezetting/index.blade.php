@@ -11,9 +11,23 @@
                 <h1 class="text-2xl font-semibold text-gray-900">Bezetting</h1>
                 <p class="text-sm text-gray-500 mt-1">Unit Organisasi & Jabatan</p>
             </div>
-            <a href="{{ route('admin.bezetting.export', request()->query()) }}" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium">
-                Export Excel
+            @if(request('unor_id'))
+            <a href="{{ route('admin.bezetting.export', request()->query()) }}"
+               class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 text-sm font-medium">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Unduh PDF
             </a>
+            @else
+            <span class="inline-flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-md text-sm font-medium cursor-not-allowed"
+                  title="Pilih Perangkat Daerah terlebih dahulu untuk mengunduh PDF">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Unduh PDF
+            </span>
+            @endif
         </div>
 
         @if($opdList->isNotEmpty())
