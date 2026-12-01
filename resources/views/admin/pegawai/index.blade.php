@@ -98,7 +98,7 @@
                                 @endforeach
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-500">{{ $opdPegawai->nama_unor ?? '-' }}</td>
-                            <td class="px-6 py-4 text-sm text-gray-500">{{ $p->jabatan->nama_jabatan ?? '-' }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-500">{{ $p->jabatan?->namaTampil() ?? '-' }}</td>
                             <td class="px-6 py-4 text-sm text-gray-500" @if($jalurPenuh) title="{{ $jalurPenuh }}" @endif>
                                 {{ $jalurUnit ?? '-' }}
                             </td>

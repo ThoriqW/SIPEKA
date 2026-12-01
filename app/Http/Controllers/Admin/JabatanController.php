@@ -18,7 +18,7 @@ class JabatanController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Jabatan::query()->with(['sotkEntries.unor.parent']);
+        $query = Jabatan::query()->with(['sotkEntries.unor.parent', 'masterJabatan']);
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -721,7 +721,7 @@ class JabatanController extends Controller
         $descendantIds = $this->collectDescendants($indukId, $allUnor);
         $targetIds = array_merge([$indukId], $descendantIds);
 
-        $jabatanList = Jabatan::with(['sotkEntries.unor'])
+        $jabatanList = Jabatan::with(['sotkEntries.unor', 'masterJabatan'])
             ->whereHas('sotkEntries', fn($q) => $q->whereIn('unor_id', $targetIds))
             ->orderBy('nama_jabatan')->get();
 
@@ -739,7 +739,7 @@ class JabatanController extends Controller
 
             return [
                 'id' => $j->id,
-                'nama' => $j->nama_jabatan,
+                'nama' => $j->namaTampil(),
                 'jenis_jabatan' => $j->jenis_jabatan,
                 'jenjang' => $j->jenjang,
                 'terisi' => $j->jenis_jabatan === 'Struktural' && $kursiTerisi->has($j->id),

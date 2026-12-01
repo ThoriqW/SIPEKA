@@ -124,7 +124,7 @@ class ProjectionService
         $hariIni = new \DateTimeImmutable(now()->toDateString());
         $allUnor = Unor::orderBy('nama_unor')->get()->keyBy('id');
 
-        $penempatan = PenempatanPegawai::with(['pegawai.jabatan', 'unor'])
+        $penempatan = PenempatanPegawai::with(['pegawai.jabatan.masterJabatan', 'unor'])
             ->where('is_active', true)
             ->get();
 
@@ -157,7 +157,7 @@ class ProjectionService
                 'pegawai' => $pegawai,
                 'nip' => $pegawai->nip,
                 'nama' => $pegawai->namaLengkap(),
-                'jabatan' => $pegawai->jabatan->nama_jabatan,
+                'jabatan' => $pegawai->jabatan->namaTampil(),
                 'jenjang' => $pegawai->jabatan->jenjang,
                 'unor' => $p->unor?->nama_unor ?? '-',
                 'unor_jalur' => $p->unor ? $p->unor->pathLabel($allUnor) : '-',

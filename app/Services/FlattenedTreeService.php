@@ -40,7 +40,7 @@ class FlattenedTreeService
         $descendantIds = ($unorId !== null) ? [...$this->getAllDescendantUnorIds($unorId), $unorId] : null;
 
         // ── Load UNORs ──
-        $unorQuery = Unor::with(['children', 'sotkEntries.jabatan']);
+        $unorQuery = Unor::with(['children', 'sotkEntries.jabatan.masterJabatan']);
         if ($descendantIds !== null) {
             $unorQuery->whereIn('id', $descendantIds);
         }
@@ -283,7 +283,7 @@ class FlattenedTreeService
                 'parent_id'           => $unorIdStr,
                 'type'                => 'jabatan',
                 'level'               => $jabatanLevel,
-                'nama_jabatan'        => $jabatan->nama_jabatan,
+                'nama_jabatan'        => $jabatan->namaTampil(),
                 'jenis_jabatan'       => $jabatan->jenis_jabatan,
                 'jenjang'             => $jabatan->jenjang,
                 'kelas_jabatan'       => $jabatan->kelas_jabatan,

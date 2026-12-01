@@ -20,7 +20,7 @@ class PegawaiController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Pegawai::query()->with(['jabatan', 'penempatanAktif.unor', 'tugasTambahan.tugasTambahan']);
+        $query = Pegawai::query()->with(['jabatan.masterJabatan', 'penempatanAktif.unor', 'tugasTambahan.tugasTambahan']);
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {

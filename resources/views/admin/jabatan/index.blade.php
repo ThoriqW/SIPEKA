@@ -52,7 +52,7 @@
                         @endphp
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 text-sm text-gray-500">{{ $jabatanList->firstItem() + $key }}</td>
-                            <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $j->nama_jabatan }}</td>
+                            <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $j->namaTampil() }}</td>
                             <td class="px-6 py-4 text-sm text-gray-500">{{ $unor ? ($unorPathList[$unor->id] ?? $unor->nama_unor) : '-' }}</td>
                             <td class="px-6 py-4 text-sm text-center">
                                 <span class="px-2 py-1 text-xs rounded-full {{ $j->jenis_jabatan === 'Struktural' ? 'bg-purple-100 text-purple-800' : ($j->jenis_jabatan === 'Fungsional' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800') }}">{{ $j->jenis_jabatan }}</span>
