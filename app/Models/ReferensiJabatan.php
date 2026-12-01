@@ -10,6 +10,15 @@ class ReferensiJabatan extends Model
 {
     protected $table = 'master_jabatan';
 
+    /**
+     * Kelompok fungsional yang dipakai dashboard.
+     */
+    public const KELOMPOK_OPTIONS = [
+        'Tenaga Guru',
+        'Tenaga Kesehatan',
+        'Tenaga Teknis',
+    ];
+
     protected $fillable = [
         'nama_jabatan',
         'jenis_jabatan',
@@ -27,6 +36,14 @@ class ReferensiJabatan extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    /**
+     * Entri SOTK yang menggunakan referensi jabatan ini.
+     */
+    public function jabatan(): HasMany
+    {
+        return $this->hasMany(Jabatan::class, 'master_jabatan_id');
     }
 
     /**

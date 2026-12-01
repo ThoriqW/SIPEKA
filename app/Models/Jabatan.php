@@ -16,6 +16,7 @@ class Jabatan extends Model
         'jenis_jabatan',
         'kelas_jabatan',
         'jenjang',
+        'master_jabatan_id',
     ];
 
     protected function casts(): array
@@ -37,6 +38,14 @@ class Jabatan extends Model
     public function pegawai(): HasMany
     {
         return $this->hasMany(Pegawai::class);
+    }
+
+    /**
+     * Referensi jabatan asal entri SOTK ini.
+     */
+    public function masterJabatan(): BelongsTo
+    {
+        return $this->belongsTo(ReferensiJabatan::class, 'master_jabatan_id');
     }
 
     /**

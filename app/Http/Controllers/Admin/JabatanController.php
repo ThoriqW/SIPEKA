@@ -183,6 +183,11 @@ class JabatanController extends Controller
             $validated['jenis_jabatan']
         );
 
+        $validated['master_jabatan_id'] = $this->resolveMasterJabatanId(
+            $validated['nama_jabatan'],
+            $validated['jenis_jabatan']
+        );
+
         $jabatan = Jabatan::create($validated);
 
         // Otomatis daftarkan ke SOTK
@@ -401,6 +406,11 @@ class JabatanController extends Controller
 
         $kebutuhan = $request->input('kebutuhan');
         $jumlahKebutuhan = ($kebutuhan !== null && $kebutuhan !== '') ? (int) $kebutuhan : null;
+
+        $validated['master_jabatan_id'] = $this->resolveMasterJabatanId(
+            $validated['nama_jabatan'],
+            $validated['jenis_jabatan']
+        );
 
         // Jabatan, SOTK, dan kebutuhan harus berpindah bersama. Jika salah
         // satu langkah gagal, semuanya dibatalkan agar tidak ada baris yang
@@ -666,6 +676,40 @@ class JabatanController extends Controller
         }
 
         return $result;
+    }
+
+    /**
+     * Tentukan referensi master jabatan dari nama yang disimpan pada SOTK.
+     *
+     * Nama jabatan dapat berbentuk "Parent" atau "Parent - Sub"; sub yang
+     * dipilih mengarah ke child master, selain itu ke root master.
+     */
+    private function resolveMasterJabatanId(string $namaJabatan, string $jenisJabatan): ?int
+    {
+        $parts = explode(' - ', $namaJabatan);
+        $namaParent = $parts[0];
+        $namaSub = $parts[1] ?? null;
+
+        $parent = ReferensiJabatan::where('nama_jabatan', $namaParent)
+            ->where('jenis_jabatan', $jenisJabatan)
+            ->whereNull('parent_id')
+            ->first();
+
+        if (!$parent) {
+            return null;
+        }
+
+        if ($namaSub !== null) {
+            $childId = ReferensiJabatan::where('parent_id', $parent->id)
+                ->where('sub_jabatan', $namaSub)
+                ->value('id');
+
+            if ($childId !== null) {
+                return (int) $childId;
+            }
+        }
+
+        return $parent->id;
     }
 
     public function getByOpd(Request $request)

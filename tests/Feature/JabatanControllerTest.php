@@ -430,4 +430,55 @@ class JabatanControllerTest extends TestCase
             'Penempatan lama tidak boleh berubah saat validasi gagal.'
         );
     }
+
+    // ─────────────────── Relasi Master Jabatan ───────────────────
+
+    #[Test]
+    public function store_menyimpan_relasi_master_jabatan()
+    {
+        $response = $this->actingAs($this->user)
+            ->post(route('admin.jabatan.store'), $this->payload($this->pemkot, $this->dinas, 'Statistisi'));
+
+        $response->assertRedirect(route('admin.jabatan.index'));
+
+        $master = ReferensiJabatan::where('nama_jabatan', 'Statistisi')->whereNull('parent_id')->firstOrFail();
+        $jabatan = Jabatan::where('nama_jabatan', 'Statistisi')->firstOrFail();
+
+        $this->assertSame($master->id, $jabatan->master_jabatan_id);
+    }
+
+    #[Test]
+    public function store_menyimpan_relasi_child_master_untuk_sub_jabatan()
+    {
+        $response = $this->actingAs($this->user)
+            ->post(route('admin.jabatan.store'), $this->payload($this->pemkot, $this->dinas, 'Guru - Guru Matematika'));
+
+        $response->assertRedirect(route('admin.jabatan.index'));
+
+        $parent = ReferensiJabatan::where('nama_jabatan', 'Guru')->whereNull('parent_id')->firstOrFail();
+        $child = ReferensiJabatan::where('parent_id', $parent->id)
+            ->where('sub_jabatan', 'Guru Matematika')
+            ->firstOrFail();
+        $jabatan = Jabatan::where('nama_jabatan', 'Guru - Guru Matematika')->firstOrFail();
+
+        $this->assertSame($child->id, $jabatan->master_jabatan_id);
+    }
+
+    #[Test]
+    public function update_menyegarkan_relasi_master_jabatan()
+    {
+        $this->actingAs($this->user)
+            ->post(route('admin.jabatan.store'), $this->payload($this->pemkot, $this->dinas, 'Statistisi'));
+
+        $jabatan = Jabatan::where('nama_jabatan', 'Statistisi')->firstOrFail();
+
+        $response = $this->actingAs($this->user)
+            ->put(route('admin.jabatan.update', $jabatan), $this->payload($this->pemkot, $this->dinas, 'Pranata Komputer'));
+
+        $response->assertRedirect(route('admin.jabatan.index'));
+
+        $master = ReferensiJabatan::where('nama_jabatan', 'Pranata Komputer')->whereNull('parent_id')->firstOrFail();
+
+        $this->assertSame($master->id, $jabatan->fresh()->master_jabatan_id);
+    }
 }

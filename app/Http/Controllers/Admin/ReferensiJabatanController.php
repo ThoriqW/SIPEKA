@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ReferensiJabatan;
 use App\Enums\JenisJabatan;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ReferensiJabatanController extends Controller
 {
@@ -49,6 +50,7 @@ class ReferensiJabatanController extends Controller
         return view('admin.referensi-jabatan.create', [
             'jenisJabatanList' => JenisJabatan::labels(),
             'parentList' => $parentList,
+            'kelompokList' => ReferensiJabatan::KELOMPOK_OPTIONS,
         ]);
     }
 
@@ -58,10 +60,12 @@ class ReferensiJabatanController extends Controller
             'nama_jabatan' => 'required|string|max:255',
             'jenis_jabatan' => 'required|in:Struktural,Fungsional,Pelaksana',
             'parent_id' => 'nullable|exists:master_jabatan,id',
+            'kelompok' => ['nullable', Rule::in(ReferensiJabatan::KELOMPOK_OPTIONS)],
         ]);
 
         if ($validated['jenis_jabatan'] !== 'Fungsional') {
             $validated['parent_id'] = null;
+            $validated['kelompok'] = null;
         }
 
         // Cek duplikat: nama + jenis + parent_id harus unik
@@ -101,6 +105,7 @@ class ReferensiJabatanController extends Controller
             'referensiJabatan' => $referensiJabatan,
             'jenisJabatanList' => JenisJabatan::labels(),
             'parentList' => $parentList,
+            'kelompokList' => ReferensiJabatan::KELOMPOK_OPTIONS,
         ]);
     }
 
@@ -110,10 +115,12 @@ class ReferensiJabatanController extends Controller
             'nama_jabatan' => 'required|string|max:255',
             'jenis_jabatan' => 'required|in:Struktural,Fungsional,Pelaksana',
             'parent_id' => 'nullable|exists:master_jabatan,id',
+            'kelompok' => ['nullable', Rule::in(ReferensiJabatan::KELOMPOK_OPTIONS)],
         ]);
 
         if ($validated['jenis_jabatan'] !== 'Fungsional') {
             $validated['parent_id'] = null;
+            $validated['kelompok'] = null;
         }
 
         // Prevent self-reference
@@ -150,6 +157,10 @@ class ReferensiJabatanController extends Controller
     {
         if ($referensiJabatan->children()->exists()) {
             return back()->with('error', 'Referensi jabatan tidak dapat dihapus karena masih memiliki sub jabatan.');
+        }
+
+        if ($referensiJabatan->jabatan()->exists()) {
+            return back()->with('error', 'Referensi jabatan tidak dapat dihapus karena masih digunakan oleh jabatan pada SOTK.');
         }
 
         $referensiJabatan->delete();

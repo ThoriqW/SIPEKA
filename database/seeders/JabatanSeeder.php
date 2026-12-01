@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Jabatan;
+use App\Models\ReferensiJabatan;
 use App\Models\Sotk;
 use App\Models\Unor;
 use Illuminate\Database\Seeder;
@@ -21,6 +22,11 @@ class JabatanSeeder extends Seeder
      */
     private function createJabatan(array $jab, int $unorId): Jabatan
     {
+        $jab['master_jabatan_id'] = ReferensiJabatan::where('nama_jabatan', $jab['nama_jabatan'])
+            ->where('jenis_jabatan', $jab['jenis_jabatan'])
+            ->whereNull('parent_id')
+            ->value('id');
+
         $jabatan = Jabatan::create($jab);
         Sotk::create([
             'unor_id'    => $unorId,
