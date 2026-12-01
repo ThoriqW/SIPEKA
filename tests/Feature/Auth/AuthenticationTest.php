@@ -40,12 +40,43 @@ class AuthenticationTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->post('/login', [
+        $response = $this->post('/login', [
             'username' => '123456789012345678',
             'password' => 'wrong-password',
         ]);
 
         $this->assertGuest();
+        $response->assertSessionHasErrors([
+            'username' => 'NIP/username atau password salah.',
+        ]);
+    }
+
+    public function test_login_is_rate_limited_with_indonesian_message(): void
+    {
+        User::factory()->create([
+            'nip' => '123456789012345678',
+            'is_active' => true,
+        ]);
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/login', [
+                'username' => '123456789012345678',
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        $response = $this->post('/login', [
+            'username' => '123456789012345678',
+            'password' => 'wrong-password',
+        ]);
+
+        $this->assertGuest();
+        $response->assertSessionHasErrors('username');
+
+        $this->assertStringStartsWith(
+            'Terlalu banyak percobaan login.',
+            $response->getSession()->get('errors')->first('username')
+        );
     }
 
     public function test_users_can_logout(): void
