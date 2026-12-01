@@ -24,9 +24,6 @@
                 <p class="text-sm text-gray-600">
                     Total: <span class="font-semibold text-gray-900">{{ number_format($daftar->total()) }}</span> pegawai
                 </p>
-                @if($daftar->total() > 0)
-                <p class="text-xs text-gray-500">Diurutkan dari tanggal pensiun paling lama.</p>
-                @endif
             </div>
 
             <div class="overflow-x-auto">

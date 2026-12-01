@@ -14,7 +14,7 @@
             <div class="flex flex-wrap items-center gap-3">
                 <a href="{{ route('admin.laporan.pensiun-terlewat') }}"
                    class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 text-sm font-medium">
-                    Pensiun Terlewat
+                    Pegawai Melewati BUP
                 </a>
                 <a href="{{ route('admin.pegawai.create') }}" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium">+ Tambah Pegawai</a>
             </div>

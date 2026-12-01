@@ -108,7 +108,7 @@ class LaporanPensiunTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.pegawai.index'));
 
         $response->assertOk();
-        $response->assertSee('Pensiun Terlewat');
+        $response->assertSee('Pegawai Melewati BUP');
         $response->assertSee(route('admin.laporan.pensiun-terlewat'), escape: false);
     }
 
